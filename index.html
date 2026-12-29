@@ -1,0 +1,756 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#758b75">
+<title>Mis Compras</title>
+<style>
+:root {
+  --green:#758b75;
+  --dark:#405641;
+  --light:#edf2eb;
+  --bg:#f7f7f2;
+  --text:#333b33;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  padding-bottom:95px;
+}
+header {
+  background:var(--green);
+  color:white;
+  padding:22px 18px;
+  text-align:center;
+}
+header h1 { margin:0; font-size:25px; }
+header p { margin:6px 0 0; font-size:13px; }
+nav {
+  display:flex;
+  overflow-x:auto;
+  background:white;
+  border-bottom:1px solid #ddd;
+}
+nav button {
+  flex:1;
+  min-width:85px;
+  border:0;
+  background:white;
+  padding:14px 8px;
+  color:#666;
+  font-size:13px;
+}
+nav button.active {
+  color:var(--dark);
+  border-bottom:3px solid var(--green);
+  font-weight:bold;
+}
+main { padding:15px; max-width:700px; margin:auto; }
+h2 { font-size:19px; margin:8px 0 15px; }
+h3 { font-size:15px; color:var(--dark); }
+button { cursor:pointer; }
+.primary {
+  background:var(--green);
+  color:white;
+  border:0;
+  border-radius:9px;
+  padding:12px 16px;
+  font-weight:bold;
+}
+.secondary {
+  background:var(--light);
+  color:var(--dark);
+  border:0;
+  border-radius:8px;
+  padding:9px 12px;
+}
+.danger {
+  color:#a34b4b;
+  border:0;
+  background:transparent;
+  font-size:18px;
+}
+.card {
+  background:white;
+  border-radius:13px;
+  padding:14px;
+  margin-bottom:12px;
+  box-shadow:0 2px 8px #00000008;
+}
+.product {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+}
+.product-name { font-weight:bold; font-size:15px; }
+.product-info { font-size:12px; color:#777; margin-top:5px; }
+.price {
+  color:var(--dark);
+  font-weight:bold;
+  border:0;
+  background:var(--light);
+  border-radius:8px;
+  padding:9px 10px;
+  min-width:75px;
+  text-align:center;
+}
+.price-editor {
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.price-editor input {
+  width:95px;
+  padding:9px;
+  border:1px solid var(--green);
+  border-radius:7px;
+}
+input, select {
+  width:100%;
+  padding:11px;
+  border:1px solid #ddd;
+  border-radius:8px;
+  background:white;
+  font-size:14px;
+}
+label {
+  display:block;
+  font-size:13px;
+  font-weight:bold;
+  margin:12px 0 5px;
+}
+.form-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.actions {
+  display:flex;
+  gap:7px;
+  margin-top:12px;
+  flex-wrap:wrap;
+}
+.small { font-size:12px; color:#777; }
+.hidden { display:none !important; }
+.bottom-total {
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  background:var(--dark);
+  color:white;
+  padding:14px 20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  box-shadow:0 -3px 12px #0002;
+  z-index:10;
+}
+.bottom-total span { font-size:13px; }
+.bottom-total strong { font-size:21px; }
+.summary-line {
+  display:flex;
+  justify-content:space-between;
+  padding:12px 0;
+  border-bottom:1px solid #eee;
+  gap:10px;
+}
+.empty { text-align:center; color:#888; padding:25px 10px; }
+.offer { color:#527b52; font-size:12px; margin-top:5px; }
+hr { border:0; border-top:1px solid #eee; margin:15px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛒 Mis Compras</h1>
+  <p>Organiza tus compras y controla tus gastos</p>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('compras',this)">Compras</button>
+  <button onclick="showTab('inventario',this)">Ya tengo</button>
+  <button onclick="showTab('resumen',this)">Resumen</button>
+  <button onclick="showTab('guardadas',this)">Guardadas</button>
+</nav>
+
+<main>
+
+<section id="compras">
+  <h2>Lista de compras</h2>
+  <button class="primary" onclick="openForm()">+ Agregar producto</button>
+  <div id="productList"></div>
+</section>
+
+<section id="inventario" class="hidden">
+  <h2>Productos que ya tengo</h2>
+  <button class="primary" onclick="openInventoryForm()">+ Agregar producto</button>
+  <div id="inventoryList"></div>
+</section>
+
+<section id="resumen" class="hidden">
+  <h2>Resumen de gastos</h2>
+  <div class="card" id="summary"></div>
+</section>
+
+<section id="guardadas" class="hidden">
+  <h2>Compras guardadas</h2>
+  <div id="history"></div>
+</section>
+
+</main>
+
+<div class="bottom-total" id="bottomTotal">
+  <span>TOTAL DE LA COMPRA</span>
+  <strong id="totalBottom">$0</strong>
+</div>
+
+<!-- FORMULARIO DE PRODUCTOS -->
+
+<div id="productForm" class="card hidden"
+style="position:fixed;z-index:20;top:8%;left:5%;width:90%;max-width:500px;max-height:85vh;overflow:auto;box-shadow:0 5px 30px #0005">
+
+  <h2>Agregar producto</h2>
+
+  <label>Nombre del producto</label>
+  <input id="pName" placeholder="Ej: Arroz">
+
+  <label>Categoría</label>
+  <select id="pCategory">
+    <option value="Despensa">Despensa</option>
+    <option value="Ale">Aseo personal - Ale</option>
+    <option value="Maite">Aseo personal - Maite</option>
+    <option value="Útiles de aseo">Útiles de aseo</option>
+  </select>
+
+  <div class="form-grid">
+    <div>
+      <label>Precio normal ($) - Opcional</label>
+      <input id="pPrice" type="number" min="0" placeholder="Puedes dejarlo vacío">
+    </div>
+    <div>
+      <label>Unidades a comprar</label>
+      <input id="pQty" type="number" min="1" value="1">
+    </div>
+    <div>
+      <label>Unidades que tengo</label>
+      <input id="pHave" type="number" min="0" value="0">
+    </div>
+  </div>
+
+  <hr>
+  <h3>Oferta (opcional)</h3>
+
+  <div class="form-grid">
+    <div>
+      <label>Precio total oferta ($)</label>
+      <input id="pOffer" type="number" min="0" placeholder="0">
+    </div>
+    <div>
+      <label>Unidades incluidas</label>
+      <input id="pOfferQty" type="number" min="1" placeholder="Ej: 3">
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" onclick="saveProduct()">Guardar producto</button>
+    <button class="secondary" onclick="closeForm()">Cancelar</button>
+  </div>
+</div>
+
+<!-- FORMULARIO INVENTARIO -->
+
+<div id="inventoryForm" class="card hidden"
+style="position:fixed;z-index:20;top:15%;left:5%;width:90%;max-width:500px;box-shadow:0 5px 30px #0005">
+
+  <h2>Agregar a Ya tengo</h2>
+
+  <label>Producto</label>
+  <input id="iName" placeholder="Ej: Detergente">
+
+  <label>Categoría</label>
+  <select id="iCategory">
+    <option>Despensa</option>
+    <option>Aseo personal</option>
+    <option>Útiles de aseo</option>
+  </select>
+
+  <label>Cantidad disponible</label>
+  <input id="iQty" type="number" min="1" value="1">
+
+  <div class="actions">
+    <button class="primary" onclick="saveInventory()">Guardar</button>
+    <button class="secondary" onclick="closeInventoryForm()">Cancelar</button>
+  </div>
+</div>
+
+<script>
+
+const STORAGE_KEY = "misCompras_v2";
+
+let data = {
+  products: [],
+  inventory: [],
+  history: []
+};
+
+function loadData() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      data = {...data, ...JSON.parse(saved)};
+    }
+
+    // Adaptar categorías antiguas a los nuevos nombres
+    function migrateProduct(p) {
+      if (p.category === "Persona 1") p.category = "Ale";
+      if (p.category === "Persona 2") p.category = "Maite";
+    }
+
+    data.products.forEach(migrateProduct);
+
+    data.history.forEach(h => {
+      if (Array.isArray(h.products)) {
+        h.products.forEach(migrateProduct);
+      }
+    });
+
+    persist();
+
+  } catch(e) {
+    alert("No se pudieron cargar los datos guardados.");
+  }
+}
+
+function persist() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function money(value) {
+  return "$" + Math.round(Number(value) || 0).toLocaleString("es-CL");
+}
+
+function productUnitPrice(p) {
+  if (Number(p.offer) > 0 && Number(p.offerQty) > 0) {
+    return Number(p.offer) / Number(p.offerQty);
+  }
+  return Number(p.price) || 0;
+}
+
+function productTotal(p) {
+  return productUnitPrice(p) * (Number(p.qty) || 0);
+}
+
+function total() {
+  return data.products.reduce((sum,p) => sum + productTotal(p), 0);
+}
+
+function showTab(tab, button) {
+  document.querySelectorAll("main section").forEach(s => s.classList.add("hidden"));
+  document.getElementById(tab).classList.remove("hidden");
+
+  document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+  button.classList.add("active");
+
+  document.getElementById("bottomTotal").style.display =
+    tab === "compras" ? "flex" : "none";
+
+  renderAll();
+}
+
+function openForm() {
+  document.getElementById("productForm").classList.remove("hidden");
+}
+
+function closeForm() {
+  document.getElementById("productForm").classList.add("hidden");
+}
+
+function saveProduct() {
+  const name = document.getElementById("pName").value.trim();
+  const priceInput = document.getElementById("pPrice").value;
+  const price = priceInput === "" ? 0 : Number(priceInput);
+  const qty = Number(document.getElementById("pQty").value);
+  const have = Number(document.getElementById("pHave").value);
+  const offer = Number(document.getElementById("pOffer").value) || 0;
+  const offerQty = Number(document.getElementById("pOfferQty").value) || 0;
+
+  if (!name) return alert("Escribe el nombre del producto.");
+  if (!Number.isFinite(price) || price < 0)
+    return alert("El precio no puede ser negativo.");
+  if (!Number.isInteger(qty) || qty < 1)
+    return alert("La cantidad debe ser al menos 1.");
+  if (!Number.isInteger(have) || have < 0)
+    return alert("La cantidad disponible no puede ser negativa.");
+
+  if ((offer > 0 && offerQty < 1) || (offerQty > 0 && offer <= 0))
+    return alert("Completa correctamente el precio y las unidades de la oferta.");
+
+  data.products.push({
+    id: Date.now(),
+    name,
+    category: document.getElementById("pCategory").value,
+    price,
+    qty,
+    have,
+    offer,
+    offerQty
+  });
+
+  persist();
+  closeForm();
+
+  ["pName","pPrice","pOffer","pOfferQty"].forEach(id => {
+    document.getElementById(id).value = "";
+  });
+
+  document.getElementById("pQty").value = 1;
+  document.getElementById("pHave").value = 0;
+
+  renderAll();
+}
+
+function editPrice(id) {
+  const p = data.products.find(x => x.id === id);
+  if (!p) return;
+
+  const area = document.getElementById("priceArea" + id);
+
+  area.innerHTML = `
+    <div class="price-editor">
+      <input id="priceInput${id}" type="number" min="0" value="${p.price}" aria-label="Nuevo precio">
+      <button class="primary" style="padding:9px" onclick="savePrice(${id})">✓</button>
+      <button class="secondary" style="padding:9px" onclick="renderAll()">×</button>
+    </div>`;
+
+  document.getElementById("priceInput" + id).focus();
+  document.getElementById("priceInput" + id).select();
+}
+
+function savePrice(id) {
+  const p = data.products.find(x => x.id === id);
+  const input = document.getElementById("priceInput" + id);
+
+  if (!p || !input) return;
+
+  const value = Number(input.value);
+
+  if (input.value === "" || value < 0 || !Number.isFinite(value))
+    return alert("Ingresa un precio válido.");
+
+  p.price = value;
+  persist();
+  renderAll();
+}
+
+function changeQty(id, amount) {
+  const p = data.products.find(x => x.id === id);
+  if (!p) return;
+
+  p.qty = Math.max(0, (Number(p.qty) || 0) + amount);
+
+  persist();
+  renderAll();
+}
+
+function deleteProduct(id) {
+  if (!confirm("¿Eliminar este producto de la lista?")) return;
+
+  data.products = data.products.filter(p => p.id !== id);
+
+  persist();
+  renderAll();
+}
+
+function renderProducts() {
+  const container = document.getElementById("productList");
+  container.innerHTML = "";
+
+  const categories = [
+    "Despensa",
+    "Ale",
+    "Maite",
+    "Útiles de aseo"
+  ];
+
+  categories.forEach(category => {
+    const products = data.products.filter(p => p.category === category);
+
+    const heading = document.createElement("h3");
+
+    heading.textContent =
+      category === "Ale" ? "Aseo personal - Ale" :
+      category === "Maite" ? "Aseo personal - Maite" :
+      category;
+
+    container.appendChild(heading);
+
+    if (!products.length) {
+      const empty = document.createElement("div");
+      empty.className = "small";
+      empty.textContent = "Todavía no hay productos.";
+      container.appendChild(empty);
+      return;
+    }
+
+    products.forEach(p => {
+      const unit = productUnitPrice(p);
+
+      const offerText = p.offer > 0 && p.offerQty > 0
+        ? `<div class="offer">Oferta: ${money(p.offer)} por ${p.offerQty} · ${money(unit)} c/u</div>`
+        : "";
+
+      const card = document.createElement("div");
+      card.className = "card";
+
+      card.innerHTML = `
+        <div class="product">
+          <div style="flex:1;min-width:0">
+            <div class="product-name">${escapeHTML(p.name)}</div>
+            <div class="product-info">Tengo: ${p.have} · Comprar: ${p.qty}</div>
+            ${offerText}
+          </div>
+
+          <div style="text-align:right">
+            <div id="priceArea${p.id}">
+              <button class="price" onclick="editPrice(${p.id})">${money(p.price)}</button>
+            </div>
+            <div class="small" style="margin-top:5px">
+              Total: ${money(productTotal(p))}
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="secondary" onclick="changeQty(${p.id},-1)">−</button>
+          <button class="secondary" onclick="changeQty(${p.id},1)">+ unidad</button>
+          <button class="danger" onclick="deleteProduct(${p.id})">✕</button>
+        </div>`;
+
+      container.appendChild(card);
+    });
+  });
+
+  document.getElementById("totalBottom").textContent = money(total());
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
+  }[char]));
+}
+
+function openInventoryForm() {
+  document.getElementById("inventoryForm").classList.remove("hidden");
+}
+
+function closeInventoryForm() {
+  document.getElementById("inventoryForm").classList.add("hidden");
+}
+
+function saveInventory() {
+  const name = document.getElementById("iName").value.trim();
+  const qty = Number(document.getElementById("iQty").value);
+
+  if (!name) return alert("Escribe el nombre del producto.");
+  if (!Number.isInteger(qty) || qty < 1)
+    return alert("Ingresa una cantidad válida.");
+
+  data.inventory.push({
+    id: Date.now(),
+    name,
+    category: document.getElementById("iCategory").value,
+    qty
+  });
+
+  persist();
+
+  document.getElementById("iName").value = "";
+  document.getElementById("iQty").value = 1;
+
+  closeInventoryForm();
+  renderAll();
+}
+
+function deleteInventory(id) {
+  if (!confirm("¿Eliminar este producto?")) return;
+
+  data.inventory = data.inventory.filter(p => p.id !== id);
+
+  persist();
+  renderAll();
+}
+
+function renderInventory() {
+  const container = document.getElementById("inventoryList");
+  container.innerHTML = "";
+
+  if (!data.inventory.length) {
+    container.innerHTML =
+      '<div class="empty">Todavía no tienes productos guardados aquí.</div>';
+    return;
+  }
+
+  data.inventory.forEach(p => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    card.innerHTML = `
+      <div class="product">
+        <div>
+          <div class="product-name">${escapeHTML(p.name)}</div>
+          <div class="product-info">${escapeHTML(p.category)} · Cantidad: ${p.qty}</div>
+        </div>
+        <button class="danger" onclick="deleteInventory(${p.id})">✕</button>
+      </div>`;
+
+    container.appendChild(card);
+  });
+}
+
+function renderSummary() {
+  const categories = [
+    ["Despensa","Despensa"],
+    ["Aseo personal - Ale","Ale"],
+    ["Aseo personal - Maite","Maite"],
+    ["Útiles de aseo","Útiles de aseo"]
+  ];
+
+  const summary = document.getElementById("summary");
+  let html = "";
+
+  categories.forEach(([label,category]) => {
+    const amount = data.products
+      .filter(p => p.category === category)
+      .reduce((sum,p) => sum + productTotal(p),0);
+
+    html += `
+      <div class="summary-line">
+        <span>${label}</span>
+        <strong>${money(amount)}</strong>
+      </div>`;
+  });
+
+  const personal = data.products
+    .filter(p => p.category === "Ale" || p.category === "Maite")
+    .reduce((sum,p) => sum + productTotal(p),0);
+
+  html += `
+    <div class="summary-line">
+      <span><strong>Total aseo personal</strong></span>
+      <strong>${money(personal)}</strong>
+    </div>
+    <hr>
+    <div class="summary-line">
+      <strong>TOTAL GENERAL</strong>
+      <strong>${money(total())}</strong>
+    </div>`;
+
+  summary.innerHTML = html;
+}
+
+function savePurchase() {
+  if (!data.products.length)
+    return alert("No tienes productos para guardar.");
+
+  const purchase = {
+    date: new Date().toLocaleDateString("es-CL"),
+    amount: total(),
+    products: JSON.parse(JSON.stringify(data.products))
+  };
+
+  data.history.unshift(purchase);
+  data.products = [];
+
+  persist();
+  renderAll();
+
+  alert("¡Compra guardada!");
+}
+
+function renderHistory() {
+  const container = document.getElementById("history");
+  container.innerHTML = "";
+
+  const saveButton = document.createElement("button");
+  saveButton.className = "primary";
+  saveButton.textContent = "Guardar compra actual";
+  saveButton.onclick = savePurchase;
+  container.appendChild(saveButton);
+
+  if (!data.history.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "Todavía no tienes compras guardadas.";
+    container.appendChild(empty);
+    return;
+  }
+
+  data.history.forEach((h,index) => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const names = h.products.map(p => escapeHTML(p.name)).join(", ");
+
+    card.innerHTML = `
+      <strong>Compra del ${escapeHTML(h.date)}</strong>
+      <div style="margin:8px 0">${money(h.amount)}</div>
+      <div class="small">${names}</div>
+
+      <div class="actions">
+        <button class="secondary" onclick="viewPurchase(${index})">Ver compra</button>
+        <button class="danger" onclick="deletePurchase(${index})">Eliminar</button>
+      </div>
+
+      <div id="purchaseDetails${index}" class="hidden"></div>`;
+
+    container.appendChild(card);
+  });
+}
+
+function viewPurchase(index) {
+  const h = data.history[index];
+  const area = document.getElementById("purchaseDetails" + index);
+
+  area.classList.toggle("hidden");
+
+  area.innerHTML = h.products.map(p =>
+    `<div class="summary-line">
+      <span>${escapeHTML(p.name)} × ${p.qty}</span>
+      <strong>${money(productTotal(p))}</strong>
+    </div>`
+  ).join("");
+}
+
+function deletePurchase(index) {
+  if (!confirm("¿Eliminar esta compra guardada?")) return;
+
+  data.history.splice(index,1);
+
+  persist();
+  renderAll();
+}
+
+function renderAll() {
+  renderProducts();
+  renderInventory();
+  renderSummary();
+  renderHistory();
+}
+
+loadData();
+renderAll();
+
+</script>
+</body>
+</html>
