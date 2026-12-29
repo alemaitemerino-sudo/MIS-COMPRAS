@@ -5,6 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#758b75">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
 <title>Mis Compras</title>
 <style>
 :root {
@@ -89,6 +91,11 @@ button { cursor:pointer; }
   gap:10px;
 }
 .product-name { font-weight:bold; font-size:15px; }
+.bought-row { display:flex; align-items:center; gap:7px; margin-top:9px; font-size:12px; color:var(--dark); }
+.bought-row input { width:18px; height:18px; accent-color:var(--green); margin:0; }
+.card.is-bought { border:1px solid #b9cdb7; background:#f3f7f1; }
+.card.is-bought .product-name { color:#587558; text-decoration:line-through; text-decoration-thickness:1px; }
+.app-logo { width:48px; height:48px; object-fit:cover; border-radius:13px; vertical-align:middle; margin-right:8px; }
 .product-info { font-size:12px; color:#777; margin-top:5px; }
 .price {
   color:var(--dark);
@@ -169,7 +176,7 @@ hr { border:0; border-top:1px solid #eee; margin:15px 0; }
 <body>
 
 <header>
-  <h1>🛒 Mis Compras</h1>
+  <h1><img class="app-logo" src="icon.png" alt="">Mis Compras</h1>
   <p>Organiza tus compras y controla tus gastos</p>
 </header>
 
@@ -468,7 +475,7 @@ function deleteProduct(id) {
   renderAll();
 }
 
-function renderProducts() {
+function toggleBought(id) {\n  const p = data.products.find(x => x.id === id);\n  if (!p) return;\n  p.bought = !p.bought;\n  persist();\n  renderAll();\n}\n\nfunction renderProducts() {
   const container = document.getElementById("productList");
   container.innerHTML = "";
 
@@ -513,7 +520,7 @@ function renderProducts() {
         <div class="product">
           <div style="flex:1;min-width:0">
             <div class="product-name">${escapeHTML(p.name)}</div>
-            <div class="product-info">Tengo: ${p.have} · Comprar: ${p.qty}</div>
+            <div class="product-info">Tengo: ${p.have} · Comprar: ${p.qty}</div>\n            <label class="bought-row"><input type="checkbox" ${p.bought ? "checked" : ""} onchange="toggleBought(${p.id})"> Comprado</label>
             ${offerText}
           </div>
 
